@@ -22,6 +22,8 @@ public class View extends VerticalLayout {
         editor.setWidthFull();
         editor.setPreviewStyle(PreviewStyle.VERTICAL);
         editor.setPlaceholder("Enter text here");
+        editor.setAutoFocus(true);
+        editor.setLanguage("es");
         editor.bindValue(valueSignal, valueSignal::set);
 
         // Viewer

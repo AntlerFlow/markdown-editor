@@ -6,7 +6,11 @@ import '@toast-ui/editor/dist/toastui-editor.css';
 import '@toast-ui/editor/dist/theme/toastui-editor-dark.css';
 // @ts-ignore Toast UI ships types, but TS cannot resolve them here because of the package export map.
 import Editor from '@toast-ui/editor';
-
+import '@toast-ui/editor/dist/i18n/en-us';
+import '@toast-ui/editor/dist/i18n/es-es';
+import '@toast-ui/editor/dist/i18n/fr-fr';
+import '@toast-ui/editor/dist/i18n/zh-cn';
+import '@toast-ui/editor/dist/i18n/ar';
 
 @customElement('af-markdown-editor')
 export class AfMarkdownEditor extends LitElement {
@@ -25,6 +29,12 @@ export class AfMarkdownEditor extends LitElement {
 
     @property()
     maxLength = 0;
+
+    @property({type: String})
+    language = 'en';
+
+    @property({type: Boolean})
+    autofocus = false;
 
     @property({type: Boolean})
     usePrefersColorSchemeFallback = false;
@@ -68,8 +78,12 @@ export class AfMarkdownEditor extends LitElement {
             return;
         }
 
-        if ((changedProperties.has('previewStyle') || changedProperties.has('placeholder') || changedProperties.has('maxLength')) && this.editor) {
-            this.recreateEditor(this.currentTheme);
+        if ((changedProperties.has('autofocus') ||
+            changedProperties.has('previewStyle')
+            || changedProperties.has('placeholder')
+            || changedProperties.has('maxLength')
+            || changedProperties.has('language')) && this.editor) {
+            this.recreateEditor(this.currentTheme, this.autofocus);
             return;
         }
 
@@ -136,13 +150,14 @@ export class AfMarkdownEditor extends LitElement {
         }
     }
 
-    private mountEditor(markdown: string, theme: string) {
+    private mountEditor(markdown: string, theme: string, autofocus: boolean = this.autofocus) {
         const container = this.getContainer();
         if (!container) {
             return;
         }
 
         const normalizedValue = markdown ?? '';
+        const normalizedLanguage = this.language?.trim() ? this.language.trim() : 'en-us';
         container.innerHTML = '';
 
         this.editor = new Editor({
@@ -151,7 +166,9 @@ export class AfMarkdownEditor extends LitElement {
             previewStyle: this.previewStyle,
             initialEditType: 'markdown',
             placeholder: this.placeholder,
-            theme
+            theme,
+            autofocus,
+            language: normalizedLanguage
         });
 
         this.currentTheme = theme;
@@ -193,7 +210,7 @@ export class AfMarkdownEditor extends LitElement {
         });
     }
 
-    private recreateEditor(theme: string) {
+    private recreateEditor(theme: string, autofocus = false) {
         let currentValue = this.editor?.getMarkdown() ?? this.value;
 
         // Enforce max length before recreating
@@ -203,7 +220,7 @@ export class AfMarkdownEditor extends LitElement {
 
         this.editor?.destroy();
         this.editor = undefined;
-        this.mountEditor(currentValue, theme);
+        this.mountEditor(currentValue, theme, autofocus);
     }
 
     private getGlobalTheme(): string {

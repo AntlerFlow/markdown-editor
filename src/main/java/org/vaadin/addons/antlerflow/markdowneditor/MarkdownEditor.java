@@ -85,5 +85,20 @@ public class MarkdownEditor
     public boolean isUsePrefersColorSchemeFallback() {
         return getElement().getProperty("usePrefersColorSchemeFallback", false);
     }
-}
 
+    public void setLanguage(String language) {
+        getElement().setProperty("language", language);
+    }
+
+    public String getLanguage() {
+        return getElement().getProperty("language", "en");
+    }
+
+    public void setAutoFocus(boolean autofocus) {
+        getElement().setProperty("autofocus", autofocus);
+    }
+
+    public boolean isAutoFocus() {
+        return getElement().getProperty("autofocus", false);
+    }
+}
