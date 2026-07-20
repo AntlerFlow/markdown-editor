@@ -1,7 +1,6 @@
 package org.vaadin.addons.antlerflow.markdowneditor;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
@@ -14,6 +13,7 @@ public class View extends VerticalLayout {
     private String currentTheme = "dark";
 
     public View() {
+        setSizeFull();
         // Theme control panel
         HorizontalLayout themeControl = createThemeControl();
 

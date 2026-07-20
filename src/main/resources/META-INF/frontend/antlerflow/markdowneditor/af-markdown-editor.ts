@@ -1,5 +1,7 @@
 import {LitElement, html, PropertyValues} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
+import '@vaadin/icon';
+import '@vaadin/icons';
 // @ts-ignore Toast UI CSS side-effect import is valid at runtime but not resolved by TS through package exports.
 import '@toast-ui/editor/dist/toastui-editor.css';
 // @ts-ignore Toast UI CSS side-effect import is valid at runtime but not resolved by TS through package exports.
@@ -47,20 +49,52 @@ export class AfMarkdownEditor extends LitElement {
 
     private currentTheme = 'light';
 
+    private fullscreenButton?: HTMLButtonElement;
+
+    private fullscreenIcon?: HTMLElement;
+
+    private readonly onFullscreenChange = () => {
+        this.updateFullscreenButtonState();
+    };
+
 
     createRenderRoot() {
         return this;
     }
 
+    connectedCallback() {
+        super.connectedCallback();
+        document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    }
+
 
     render() {
         return html`
+            <style>
+                .af-fullscreen-toggle {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin: auto !important;
+                }
+
+                af-markdown-editor:fullscreen::backdrop {
+                    background: var(--lumo-base-color, #fff);
+                }
+
+                af-markdown-editor:fullscreen {
+                    background: var(--lumo-base-color, #fff);
+                }
+            </style>
             ${this.label ? html`<label class="af-editor-label">${this.label}</label>` : ''}
-            <div id="editor"></div>
+            <div id="editor" style="width: 100%; flex-grow: 1;"></div>
         `;
     }
 
     firstUpdated() {
+        this.style.display = 'flex';
+        this.style.flexDirection = 'column';
+
         const theme = this.getGlobalTheme();
 
         this.mountEditor(this.value, theme);
@@ -110,10 +144,70 @@ export class AfMarkdownEditor extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback();
+        document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+        this.fullscreenButton = undefined;
+        this.fullscreenIcon = undefined;
         this.editor?.destroy();
         if (this.mutationObserver) {
             this.mutationObserver.disconnect();
         }
+    }
+
+    private toggleFullscreen = async () => {
+        if (document.fullscreenElement === this) {
+            await document.exitFullscreen();
+            return;
+        }
+
+        await this.requestFullscreen();
+    };
+
+    private updateFullscreenButtonState() {
+        if (!this.fullscreenButton) {
+            return;
+        }
+
+        const isFullscreen = document.fullscreenElement === this;
+        if (this.fullscreenIcon) {
+            this.fullscreenIcon.setAttribute('icon', isFullscreen ? 'vaadin:compress-square' : 'vaadin:expand-full');
+        }
+        this.fullscreenButton.setAttribute('aria-label', isFullscreen ? 'Exit full screen' : 'Full screen');
+        this.fullscreenButton.title = isFullscreen ? 'Exit full screen' : 'Full screen';
+    }
+
+    private getToolbarItems() {
+        var fullScreenBtn = document.createElement('button');
+        fullScreenBtn.type = 'button';
+        fullScreenBtn.className = 'af-fullscreen-toggle';
+
+        // Create and append Vaadin icon
+        const icon = document.createElement('vaadin-icon');
+        icon.classList.add('af-fullscreen-icon');
+        icon.setAttribute('icon', 'vaadin:expand-full');
+        fullScreenBtn.appendChild(icon);
+        this.fullscreenIcon = icon;
+
+        // Add click handler
+        fullScreenBtn.addEventListener('click', this.toggleFullscreen);
+
+        // Store reference for state updates
+        this.fullscreenButton = fullScreenBtn;
+        this.updateFullscreenButtonState();
+
+        return [
+            ['heading', 'bold', 'italic', 'strike'],
+            ['hr', 'quote'],
+            ['ul', 'ol', 'task', 'indent', 'outdent'],
+            ['table', 'image', 'link'],
+            ['code', 'codeblock'],
+            [
+                'scrollSync',
+                {
+                    name: 'fullscreen',
+                    el: fullScreenBtn
+                }
+            ]
+        ];
     }
 
     private setupGlobalThemeObserver() {
@@ -168,7 +262,8 @@ export class AfMarkdownEditor extends LitElement {
             placeholder: this.placeholder,
             theme,
             autofocus,
-            language: normalizedLanguage
+            language: normalizedLanguage,
+            toolbarItems: this.getToolbarItems()
         });
 
         this.currentTheme = theme;
